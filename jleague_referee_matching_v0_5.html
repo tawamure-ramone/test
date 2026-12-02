@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J.LEAGUE REFEREE MATCHING v0.3</title>
+<style>
+  :root{
+    --green:#16a085;
+    --dark:#13221e;
+    --muted:#71807b;
+    --bg:#f3f7f5;
+    --card:#ffffff;
+    --line:#dfe8e4;
+    --pink:#ff4f86;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif;
+    background:linear-gradient(135deg,#eef8f4,#f8f4f7);
+    color:var(--dark);
+  }
+  .app{width:min(100%,520px);min-height:100vh;margin:auto;padding:18px 16px 30px}
+  header{text-align:center;padding:12px 0 18px}
+  .eyebrow{font-size:12px;letter-spacing:.18em;font-weight:800;color:var(--green)}
+  h1{font-size:27px;line-height:1.15;margin:8px 0 6px}
+  .sub{color:var(--muted);font-size:13px}
+  .screen{display:none}
+  .screen.active{display:block}
+  .hero,.card{
+    background:var(--card);border:1px solid var(--line);border-radius:26px;
+    box-shadow:0 14px 40px rgba(25,55,45,.09);
+  }
+  .hero{padding:28px 22px;text-align:center}
+  .referee-icon{
+    width:130px;height:130px;border-radius:50%;margin:0 auto 18px;
+    background:radial-gradient(circle at 50% 35%,#fff 0 17%,transparent 18%),
+               linear-gradient(145deg,#263b36,#101c19);
+    display:grid;place-items:center;color:white;font-size:52px;
+    border:7px solid #fff;box-shadow:0 8px 25px rgba(0,0,0,.15);
+  }
+  .cta{
+    border:0;border-radius:999px;padding:15px 26px;background:var(--green);
+    color:#fff;font-weight:800;font-size:16px;cursor:pointer;
+    box-shadow:0 8px 18px rgba(22,160,133,.25)
+  }
+  .cta:active{transform:translateY(1px)}
+  .small-note{font-size:11px;color:#89958f;margin-top:14px;line-height:1.6}
+  .loading{text-align:center;padding:50px 20px}
+  .spinner{
+    width:58px;height:58px;border:6px solid #dfece8;border-top-color:var(--green);
+    border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 20px
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .progress{height:10px;background:#e8efec;border-radius:99px;overflow:hidden;margin-top:20px}
+  .bar{height:100%;width:0;background:var(--green);transition:width .15s}
+  .result{overflow:hidden}
+  .result-top{
+    padding:26px 22px 22px;text-align:center;
+    background:linear-gradient(160deg,#15332b,#1d594b);color:#fff;
+  }
+  .silhouette{
+    width:145px;height:145px;margin:0 auto 14px;border-radius:50%;
+    background:radial-gradient(circle at 50% 34%,#e8efed 0 18%,transparent 19%),
+               linear-gradient(#e8efed 0 0) 50% 76%/70px 60px no-repeat,
+               #fff;
+    border:6px solid rgba(255,255,255,.75);
+    box-shadow:0 10px 30px rgba(0,0,0,.22);
+  }
+  .match{font-size:45px;font-weight:900;letter-spacing:-.04em;margin:5px 0}
+  .match span{font-size:18px;letter-spacing:.08em}
+  .name{font-size:26px;font-weight:900}
+  .role{opacity:.78;font-size:12px;margin-top:3px}
+  .body{padding:20px}
+  .quote{background:#f4f8f6;border-radius:16px;padding:14px;font-size:14px;line-height:1.65;margin-bottom:18px}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat{border:1px solid var(--line);border-radius:15px;padding:12px}
+  .label{font-size:11px;color:var(--muted);margin-bottom:6px}
+  .stars{letter-spacing:2px;font-size:15px}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+  .secondary,.jfa{
+    border:1px solid var(--line);background:#fff;border-radius:14px;padding:13px;
+    font-weight:800;cursor:pointer;text-align:center;text-decoration:none;color:var(--dark)
+  }
+  .jfa{background:#edf8f4;border-color:#c9e8dd;color:#08785f}
+  .footer{text-align:center;font-size:10px;color:#8b9792;line-height:1.6;padding:16px 4px}
+  .badge{display:inline-block;background:#fff3f7;color:#c92f65;border-radius:999px;padding:6px 10px;font-size:11px;font-weight:800;margin-bottom:8px}
+  .restart{margin-top:12px;width:100%}
+  @media(max-width:380px){h1{font-size:24px}.stats{grid-template-columns:1fr}.actions{grid-template-columns:1fr}}
+
+  .match-form{margin:20px 0 22px;text-align:left}
+  .match-form label{display:block;font-size:11px;color:var(--muted);font-weight:800;margin:10px 2px 6px}
+  .match-form select{
+    width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:14px;
+    background:#fff;font-size:15px;font-weight:700;color:var(--dark);outline:none
+  }
+  .match-form select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(22,160,133,.10)}
+  .vs{text-align:center;font-weight:900;color:var(--green);padding:6px}
+  .fixture{font-size:12px;opacity:.82;margin:0 0 8px}
+  .result-top .fixture{font-size:13px;color:#dcece7}
+  .result-top .fixture strong{color:#fff}
+
+  .compatibility-note{font-size:12px;opacity:.86}
+  .mood-result{font-weight:800}
+
+/* --- v0.4: romance advice & SSR --- */
+.advice-box{
+  margin-top:18px;
+  padding:18px;
+  border-radius:16px;
+  background:linear-gradient(135deg,#fff8fb,#fff);
+  border:1px solid #f0d8e3;
+  text-align:left;
+}
+.advice-box h3{margin:0 0 10px;font-size:17px}
+.advice-box p{margin:8px 0;line-height:1.75;font-size:14px}
+.advice-highlight{
+  margin-top:12px;
+  padding:12px 14px;
+  border-radius:12px;
+  background:#fff;
+  border-left:4px solid #e85d9e;
+  font-weight:700;
+}
+.verdy-ssr{
+  position:fixed; inset:0; z-index:9999;
+  display:flex; align-items:center; justify-content:center;
+  background:rgba(20,8,35,.82);
+  backdrop-filter:blur(6px);
+  animation:ssrFade .45s ease-out;
+}
+.verdy-ssr.hidden{display:none}
+.ssr-rays{
+  position:absolute; inset:-30%;
+  background:conic-gradient(from 0deg,transparent 0 8%,rgba(255,220,120,.28) 10%,transparent 13%,rgba(255,255,255,.18) 18%,transparent 23%);
+  animation:ssrSpin 3s linear infinite;
+}
+.ssr-card{
+  position:relative; width:min(430px,88vw);
+  padding:30px 24px;
+  border-radius:24px;
+  text-align:center;
+  background:linear-gradient(160deg,#fffaf0,#fff,#fff5d7);
+  border:3px solid #f5c84c;
+  box-shadow:0 0 35px rgba(255,211,75,.75),0 0 90px rgba(255,180,60,.35);
+  animation:ssrPop .7s cubic-bezier(.2,1.5,.4,1);
+}
+.ssr-label{
+  display:inline-block; padding:6px 14px; border-radius:999px;
+  background:linear-gradient(90deg,#f4b400,#ffe58a,#f4b400);
+  color:#5a3b00; font-weight:900; letter-spacing:.12em;
+  margin-bottom:12px;
+}
+.ssr-stars{font-size:30px; letter-spacing:4px; margin:4px 0 10px}
+.ssr-card h2{margin:8px 0;font-size:30px}
+.ssr-card .ssr-copy{line-height:1.7;font-size:14px;margin:10px 0 18px}
+.ssr-close{
+  border:0; border-radius:999px; padding:11px 28px;
+  background:#24152e; color:#fff; font-weight:800; cursor:pointer;
+}
+@keyframes ssrPop{from{transform:scale(.35) rotate(-5deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+@keyframes ssrFade{from{opacity:0}to{opacity:1}}
+@keyframes ssrSpin{to{transform:rotate(360deg)}}
+
+
+.match-explanation{
+  margin:8px 0 0;
+  font-size:11px;
+  line-height:1.6;
+  color:#888;
+  text-align:center;
+}
+.rarity-badge{
+  display:inline-block;
+  margin:6px 0 4px;
+  padding:5px 11px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.04em;
+}
+.rarity-N{background:#f1f1f1;color:#666}
+.rarity-R{background:#eaf3ff;color:#3d6fa8}
+.rarity-SR{background:#f1e9ff;color:#7652a8}
+.rarity-SSR{background:linear-gradient(90deg,#fff1a8,#ffd45c,#fff1a8);color:#765000;box-shadow:0 0 12px rgba(255,196,50,.35)}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="eyebrow">J.LEAGUE × REFEREE</div>
+    <h1>REFEREE MATCHING</h1>
+    <div class="sub">あなたの試合に、最高の主審を。</div>
+  </header>
+
+  <section id="start" class="screen active">
+    <div class="hero">
+      <div class="referee-icon">⚽</div>
+      <div class="badge">完全非公式・ジョークアプリ</div>
+      <h2>あなたの試合を入力してください。</h2>
+
+      <div class="match-form">
+        <label>ホーム</label>
+        <select id="homeTeam"></select>
+        <div class="vs">VS</div>
+        <label>アウェイ</label>
+        <select id="awayTeam"></select>
+
+        <label>今日のあなたの心理状態</label>
+        <select id="mood">
+          <option value="calm">😌 平常心</option>
+          <option value="hope">🙂 勝てそうな気がする</option>
+          <option value="nervous">😰 ちょっと不安</option>
+          <option value="angry">😡 絶対に勝ちたい</option>
+          <option value="prayer">🙏 もう祈るしかない</option>
+          <option value="delusion">🤪 今日は何か起きる気がする</option>
+        </select>
+
+        <label>あなたの好きなタイプ（恋愛）</label>
+        <select id="type">
+          <option value="calm">🧘 落ち着いた人</option>
+          <option value="decisive">💪 決断力のある人</option>
+          <option value="kind">🥰 優しく寄り添ってくれる人</option>
+          <option value="strict">😎 ダメなものはダメと言える人</option>
+          <option value="passionate">🔥 熱い人</option>
+          <option value="mysterious">🫣 何を考えているかわからない人</option>
+          <option value="var">📺 話し合いで解決できる人</option>
+        </select>
+      </div>
+
+      <button class="cta" onclick="startMatching()">MATCHING START</button>
+      <div class="small-note">
+        2026/27シーズンのJ1・J2・J3、全60クラブに対応。<br>
+        ※診断結果は完全にジョークです。実際の審判割当・判定傾向とは一切関係ありません。
+      </div>
+    </div>
+  </section>
+
+  <section id="loading" class="screen">
+    <div class="card loading">
+      <div class="spinner"></div>
+      <h2 id="loadingText">審判との相性を分析中…</h2>
+      <div class="progress"><div id="bar" class="bar"></div></div>
+      <div id="percent" style="font-weight:800;margin-top:9px">0%</div>
+    </div>
+  </section>
+
+  <section id="result" class="screen">
+    <div class="card result">
+      <div class="result-top">
+        <div class="badge" style="background:rgba(255,255,255,.13);color:#fff">TODAY'S MATCH</div>
+        <div class="silhouette"></div>
+        <div id="name" class="name"></div>
+        <div id="fixture" class="fixture"></div>
+        <div class="role">主審 / Professional Referee</div>
+        <div id="match" class="match"></div>
+        <div id="compatibilityNote" style="font-size:12px;opacity:.86;margin-top:6px"></div>
+        <div><span>YOUR REFEREE MATCH</span></div>
+      </div>
+      <div class="body">
+        <div id="quote" class="quote"></div>
+        <div class="stats">
+          <div class="stat"><div class="label">対戦カードとの相性</div><div id="s1" class="stars"></div></div>
+          <div class="stat"><div class="label">VAR介入との相性</div><div id="s2" class="stars"></div></div>
+          <div class="stat"><div class="label">試合の緊張感</div><div id="s3" class="stars"></div></div>
+          <div class="stat"><div class="label">抗議への耐性</div><div id="s4" class="stars"></div></div>
+        </div>
+        <div id="diagnosis" class="quote" style="margin-top:12px;margin-bottom:0"></div>
+        <div class="actions">
+          <a id="jfa" class="jfa" href="https://www.jfa.jp/referee/profile/" target="_blank" rel="noopener noreferrer">
+            JFA公式プロフィール ↗
+          </a>
+          <div></div>
+        </div>
+        <button class="cta restart" onclick="restart()">もう一度マッチング</button>
+        <div class="footer">
+          本アプリはJリーグ・JFAとは関係のない非公式ジョークアプリです。<br>
+          審判員の氏名はJFAの公開情報をもとにしています。写真は掲載せず、JFA公式サイトの該当審判位置へ誘導します。
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const referees = [
+  {name:"中村 太", region:"埼玉", pr:2022},
+  {name:"小屋 幸栄", region:"兵庫", pr:2025},
+  {name:"飯田 淳平", region:"東京", pr:2011},
+  {name:"木村 博之", region:"北海道", pr:2012},
+  {name:"上田 益也", region:"愛知", pr:2025},
+  {name:"池内 明彦", region:"広島", pr:2021},
+  {name:"清水 勇人", region:"千葉", pr:2022},
+  {name:"福島 孝一郎", region:"鹿児島", pr:2020},
+  {name:"御厨 貴文", region:"東京", pr:2024},
+  {name:"上村 篤史", region:"愛知", pr:2026},
+  {name:"山下 良美", region:"東京", pr:2022},
+  {name:"荒木 友輔", region:"東京", pr:2018},
+  {name:"須谷 雄三", region:"京都", pr:2026},
+  {name:"谷本 涼", region:"大阪", pr:2023},
+  {name:"笠原 寛貴", region:"福岡", pr:2021},
+  {name:"先立 圭吾", region:"千葉", pr:2026},
+  {name:"長峯 滉希", region:"栃木", pr:2025},
+  {name:"高崎 航地", region:"広島", pr:2025},
+  {name:"大橋 侑祐", region:"静岡", pr:2025},
+  {name:"椎野 大地", region:"神奈川", pr:2026}
+];
+
+const clubs = {"J1": ["鹿島アントラーズ", "水戸ホーリーホック", "浦和レッズ", "ジェフユナイテッド千葉", "柏レイソル", "ＦＣ東京", "東京ヴェルディ", "ＦＣ町田ゼルビア", "川崎フロンターレ", "横浜Ｆ・マリノス", "清水エスパルス", "名古屋グランパス", "京都サンガF.C.", "ガンバ大阪", "セレッソ大阪", "ヴィッセル神戸", "ファジアーノ岡山", "サンフレッチェ広島", "アビスパ福岡", "Ｖ・ファーレン長崎"], "J2": ["北海道コンサドーレ札幌", "ヴァンラーレ八戸", "ベガルタ仙台", "ブラウブリッツ秋田", "モンテディオ山形", "いわきＦＣ", "栃木シティ", "ＲＢ大宮アルディージャ", "横浜ＦＣ", "湘南ベルマーレ", "ヴァンフォーレ甲府", "アルビレックス新潟", "カターレ富山", "ジュビロ磐田", "藤枝ＭＹＦＣ", "徳島ヴォルティス", "ＦＣ今治", "サガン鳥栖", "大分トリニータ", "テゲバジャーロ宮崎"], "J3": ["福島ユナイテッドＦＣ", "栃木ＳＣ", "ザスパ群馬", "ＳＣ相模原", "松本山雅ＦＣ", "ＡＣ長野パルセイロ", "ツエーゲン金沢", "ＦＣ岐阜", "レイラック滋賀ＦＣ", "ＦＣ大阪", "奈良クラブ", "ガイナーレ鳥取", "レノファ山口ＦＣ", "カマタマーレ讃岐", "愛媛ＦＣ", "高知ユナイテッドＳＣ", "ギラヴァンツ北九州", "ロアッソ熊本", "鹿児島ユナイテッドＦＣ", "ＦＣ琉球"]};
+let current = -1;
+let selectedMatch = null;
+
+function show(id){
+  document.querySelectorAll(".screen").forEach(x=>x.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+function initTeams(){
+  const home=document.getElementById("homeTeam");
+  const away=document.getElementById("awayTeam");
+  const all=[];
+  Object.entries(clubs).forEach(([league, teams])=>{
+    teams.forEach(team=>all.push({league,team}));
+  });
+  ["homeTeam","awayTeam"].forEach(id=>{
+    const select=document.getElementById(id);
+    select.innerHTML="";
+    Object.entries(clubs).forEach(([league,teams])=>{
+      const group=document.createElement("optgroup");
+      group.label=league;
+      teams.forEach(team=>{
+        const opt=document.createElement("option");
+        opt.value=team;
+        opt.textContent=team;
+        group.appendChild(opt);
+      });
+      select.appendChild(group);
+    });
+  });
+  home.value="東京ヴェルディ";
+  away.value="ＦＣ町田ゼルビア";
+}
+
+function startMatching(){
+  const home=document.getElementById("homeTeam").value;
+  const away=document.getElementById("awayTeam").value;
+  if(home===away){
+    alert("同じクラブ同士はマッチングできません。");
+    return;
+  }
+  selectedMatch={
+    home,
+    away,
+    mood:document.getElementById("mood").value,
+    type:document.getElementById("type").value
+  };
+  show("loading");
+  let p=0;
+  const bar=document.getElementById("bar");
+  const percent=document.getElementById("percent");
+  const text=document.getElementById("loadingText");
+  const messages=[
+    "対戦カードの性質を解析中…",
+    "あなたの今日のメンタルを分析中…",
+    "恋愛傾向と審判特性を照合中…",
+    "カード・VAR・抗議への反応を予測中…",
+    "最終マッチング中…"
+  ];
+  const timer=setInterval(()=>{
+    p += Math.floor(Math.random()*12)+5;
+    if(p>=100){p=100;clearInterval(timer);setTimeout(showResult,350)}
+    bar.style.width=p+"%";
+    percent.textContent=p+"%";
+    text.textContent=messages[Math.min(messages.length-1,Math.floor(p/22))];
+  },150);
+}
+
+function stars(n){return "★".repeat(n)+"☆".repeat(5-n)}
+
+function showResult(){
+  let next;
+  do { next=Math.floor(Math.random()*referees.length); } while(next===current && referees.length>1);
+  current=next;
+  render();
+  show("result");
+}
+
+function render(){
+  const r=referees[current];
+
+  const moodBase={
+    calm:2, hope:3, nervous:4, angry:5, prayer:5, delusion:4
+  }[selectedMatch.mood];
+
+  const typeBase={
+    calm:3, decisive:5, kind:2, strict:5, passionate:4, mysterious:3, var:4
+  }[selectedMatch.type];
+
+  // 対戦カード、心理状態、恋愛タイプを「それっぽく」混ぜた完全ジョーク判定
+  const matchupSeed=(selectedMatch.home.length*3+selectedMatch.away.length*5+r.name.length*7)%5;
+  const score=Math.min(99,86+matchupSeed+Math.floor(Math.random()*7));
+
+  document.getElementById("name").textContent=r.name;
+  document.getElementById("match").innerHTML=score+'<span>%</span>';
+  document.getElementById("fixture").innerHTML =
+    '<strong>'+escapeHtml(selectedMatch.home)+'</strong>　vs　<strong>'+escapeHtml(selectedMatch.away)+'</strong>';
+
+  const moodText={
+    calm:"今日はかなり冷静です。",
+    hope:"今日は勝てそうな気がしています。",
+    nervous:"今日は少し不安を感じています。",
+    angry:"今日は絶対に勝ちたいと思っています。",
+    prayer:"今日はもう祈るしかないと思っています。",
+    delusion:"今日は何か起きる気がしています。"
+  }[selectedMatch.mood];
+
+  const typeText={
+    calm:"落ち着いた人",
+    decisive:"決断力のある人",
+    kind:"優しく寄り添ってくれる人",
+    strict:"ダメなものはダメと言える人",
+    passionate:"熱い人",
+    mysterious:"何を考えているかわからない人",
+    var:"話し合いで解決できる人"
+  }[selectedMatch.type];
+
+  document.getElementById("compatibilityNote").textContent =
+    "あなたの今日の状態と、好みのタイプを加味して算出しました。";
+
+  document.getElementById("quote").textContent =
+    moodText+" あなたは恋愛では「"+typeText+"」を好む傾向があります。";
+
+  document.getElementById("s1").textContent=stars(3+Math.floor(Math.random()*3));
+  document.getElementById("s2").textContent=stars(Math.max(1,Math.min(5,moodBase+Math.floor(Math.random()*3)-2)));
+  document.getElementById("s3").textContent=stars(2+Math.floor(Math.random()*4));
+  document.getElementById("s4").textContent=stars(Math.max(1,Math.min(5,typeBase+Math.floor(Math.random()*3)-2)));
+
+  const diagnosisPool={
+    calm:{
+      calm:"今日は恋も試合も、落ち着いて状況を見られる一日。無理に答えを出さず、自然体でいられる相手を大切にしましょう。恋愛もフットボールも、いい距離感が流れを整えます。",
+      decisive:"あなたが求めているのは、迷ったときに一歩前へ出てくれる人。今日は「好きかも」と思ったら、ほんの少しだけ踏み込んでみましょう。ただし、相手の一挙手一投足にVARを要求するのは禁物です。",
+      kind:"今日は、刺激よりも安心感を選ぶのが正解。ちゃんと話を聞いてくれる相手との時間を大切にすると、思った以上に心がほぐれそうです。",
+      strict:"筋の通った人に惹かれるあなた。今日は「優しいだけ」ではなく、必要なときに毅然とできる相手に注目してみましょう。",
+      passionate:"今日は熱量のある出会いに縁がありそう。ただし二人とも熱くなりすぎると、恋愛まで延長戦に突入します。",
+      mysterious:"今日は少し謎のある相手に惹かれそう。すぐに答えを求めず、分からない時間そのものを楽しんでみましょう。",
+      var:"あなたにとって恋愛の決め手は対話。意見が違ったときこそ、その人の本質が見えてきます。話し合える相手を大切に。"
+    },
+    hope:{
+      calm:"今日は自信が恋の追い風。焦って決めにいくより、笑顔や自然な会話でじわじわ距離を縮めると好展開です。",
+      decisive:"今日は「いける！」と思ったら、一歩踏み込んでOK。決断力のある相手との相性も良好です。ただし、自信と確信は別物。相手の気持ちもちゃんと見ましょう。",
+      kind:"今日は積極性より、相手を喜ばせる一言が効きそう。優しく寄り添ってくれる人には、あなたからも優しさを返すのが吉です。",
+      strict:"今日は勝ちに行く気持ちが強め。ただ、恋愛で大切なのは勝敗ではありません。筋の通った相手と、対等な関係を作ることを意識しましょう。",
+      passionate:"今日は熱い恋の気配。気になる相手には少し大胆に。ただし、二人ともアクセル全開だと試合終了後まで延長戦です。",
+      mysterious:"今日は思いがけない相手に心を奪われるかも。予定調和から少し外れたところにチャンスがありそうです。",
+      var:"今日は話しかけるなら絶好のタイミング。軽い会話から始めて、相手の考え方を知っていきましょう。"
+    },
+    nervous:{
+      calm:"今日は安心できる相手を選ぶのが正解。返信の速さや一言を何度もVAR検証せず、「一緒にいて疲れないか」を見てみましょう。",
+      decisive:"不安なときほど、相手の決断力が頼もしく見えます。ただし、全部を相手に委ねる必要はありません。あなたの気持ちも一つずつ伝えてみて。",
+      kind:"今日はまさに、優しく寄り添ってくれる人が必要な日。完璧な自分を見せようとせず、少しだけ弱音を見せるのも恋のチャンスです。",
+      strict:"相手の反応を気にしすぎて、厳しい判定を自分自身に出していませんか。今日は自分へのイエローカードを少し減らしましょう。",
+      passionate:"不安を吹き飛ばすくらい熱い相手に惹かれそう。でも、勢いだけで進むと後からVARが入るかも。まずは落ち着いて相手を見ましょう。",
+      mysterious:"分からない相手ほど気になる日。ただし、謎を楽しむのと、違和感を無視するのは別です。そこだけはしっかり見極めて。",
+      var:"今日は対話が恋の処方箋。モヤモヤしたまま一人で判定せず、ちゃんと話せる相手を選びましょう。"
+    },
+    angry:{
+      calm:"今日は「絶対に勝ちたい」という気持ちが強め。でも恋愛まで勝敗にしないこと。落ち着いた相手と一緒にいると、自然と力が抜けそうです。",
+      decisive:"今日のあなたに必要なのは、迷ったときに毅然と判断してくれる相手。好きかもと思ったら一歩踏み込んでみましょう。ただし、恋愛にVARを要求しすぎないように。",
+      kind:"結果を求めたくなる日だからこそ、優しさを大切に。思い通りにならないときに寄り添ってくれる相手こそ、長い目で見ると貴重です。",
+      strict:"ダメなものはダメと言える相手に惹かれる今日。ただし、お互いにカードを出し合う恋愛は避けましょう。毅然さと優しさは両立します。",
+      passionate:"今日は恋も試合も熱量MAX。気になる相手には積極的に。ただし、感情がレッドカードになる前に一度深呼吸を。",
+      mysterious:"今日は何を考えているか分からない相手に燃えやすいかも。追いかけすぎず、相手からの一歩も待ってみましょう。",
+      var:"今日は「ちゃんと話せる人」が最強。意見がぶつかったときに話し合える相手なら、恋も試合も立て直せます。"
+    },
+    prayer:{
+      calm:"今日のあなたは、恋も試合も自分ではどうにもならない境地。こんな日は刺激より安心感。隣で静かに話を聞いてくれる人を選びましょう。",
+      decisive:"もう祈るしかない日にこそ、決めてくれる人は頼もしい存在。ただし全部を相手任せにせず、最後の一歩だけは自分で踏み出して。",
+      kind:"こんな日は、優しく寄り添ってくれる人が正解。無理に距離を縮めず、「一緒にいて安心する」という感覚を大切にしましょう。",
+      strict:"今日のあなたには、必要なときに「大丈夫」と言ってくれる毅然とした相手が合いそう。とはいえ、恋愛でのカード乱発にはご注意を。",
+      passionate:"祈りながらも、心のどこかでは熱い展開を期待しているあなた。今日は小さなドキドキを楽しむくらいがちょうどいいでしょう。",
+      mysterious:"何が起きるか分からない日。謎のある相手に惹かれても、今日は追いすぎず、流れに任せてみましょう。",
+      var:"恋も試合も、今日は一人で抱え込まないこと。話し合える相手がいるなら、まずは言葉にしてみましょう。"
+    },
+    delusion:{
+      calm:"その予感、意外と侮れません。今日は落ち着いているからこそ、普段なら見逃す小さな好意に気づけそうです。",
+      decisive:"今日は何か起きる気がする。その直感を一歩だけ行動に変えてみましょう。迷ったら、決めるところは決める人を。",
+      kind:"思いがけない優しさに弱い一日。予定外の会話や偶然の再会が、恋のきっかけになるかもしれません。",
+      strict:"今日は予想外の展開に強い日。何か起きても、筋の通った相手なら慌てず受け止められそうです。",
+      passionate:"何か起きそう、そして実際に何か起きるかも。今日は熱い展開を楽しみつつ、レッドカードだけは避けましょう。",
+      mysterious:"今日は謎が謎を呼ぶ日。分からないからこそ気になる相手との距離が、意外な形で縮まりそうです。",
+      var:"今日は「話してみたら意外と合う」が起きそう。思い込みで判定せず、まずは会話から始めてみましょう。"
+    }
+  };
+
+  const diagnosisText=(diagnosisPool[selectedMatch.mood]||diagnosisPool.calm)[selectedMatch.type] || diagnosisPool.calm.calm;
+  const verdicts={
+    calm:"⚽ 恋の判定：主審判断により、今日は「自然体で様子を見る」が妥当です。",
+    hope:"⚽ 恋の判定：今日は前向きな一歩にイエローカードは出ません。",
+    nervous:"⚽ 恋の判定：疑わしきは恋愛継続。まだ判定を急ぐ必要はありません。",
+    angry:"⚽ 恋の判定：攻める気持ちは◎。ただし、ファウルチャージにはご注意ください。",
+    prayer:"⚽ 恋の判定：今日は攻めなくて大丈夫。まずは無失点で終えましょう。",
+    delusion:"⚽ 恋の判定：今日は何か起きるかもしれません。主審も注目しています。"
+  };
+  document.getElementById("diagnosis").innerHTML =
+    "<strong>💘 今日のマッチング診断</strong><p style=\"margin:10px 0;line-height:1.8\">"+diagnosisText+"</p>"+
+    "<div style=\"margin-top:12px;padding:12px 14px;border-left:4px solid #e85d9e;background:rgba(255,255,255,.7);border-radius:10px;font-weight:700\">"+verdicts[selectedMatch.mood]+"</div>";
+
+  document.getElementById("romanceAdvice")?.remove();
+  const adviceBox=document.createElement("div");
+  adviceBox.id="romanceAdvice";
+  adviceBox.innerHTML=buildRomanceAdvice(selectedMatch.mood, selectedMatch.type);
+  document.getElementById("diagnosis").after(adviceBox);
+
+  if(r.name === "中村 太") setTimeout(showSSR, 450);
+
+  const fragment=encodeURIComponent(r.name);
+  document.getElementById("jfa").href =
+    "https://www.jfa.jp/referee/profile/#:~:text="+fragment;
+}
+
+function escapeHtml(str){
+  return str.replace(/[&<>"']/g, m => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+  }[m]));
+}
+
+function restart(){ current=-1; show("start"); }
+
+initTeams();
+
+const romanceAdvice = {
+  calm: {
+    intro:"今日は比較的、冷静に恋を見つめられる状態です。勢いだけで決めず、「一緒にいて自然かどうか」を大切にしましょう。",
+    advice:"気になる相手には、まず小さな好意を見せるのがおすすめ。いきなりPKを狙わず、まずはパス交換から。",
+    verdict:"恋の判定：落ち着いていれば、いい流れを作れそうです。"
+  },
+  hope: {
+    intro:"今日は自信が恋の追い風になっています。ただし、自信と確信は別物。相手の気持ちもちゃんと見ながら進みましょう。",
+    advice:"「いける！」と思った日は、ほんの少しだけ積極的に。笑顔と一言が、思わぬチャンスにつながります。",
+    verdict:"恋の判定：今日は前向きな一歩にイエローカードは出ません。"
+  },
+  nervous: {
+    intro:"今日は相手の反応を気にしすぎてしまいそう。返信の速さや言葉の一つ一つをVAR検証し始めると、恋が重たくなってしまいます。",
+    advice:"完璧なアプローチを目指さなくて大丈夫。自然な会話を一つ増やすくらいで十分です。",
+    verdict:"恋の判定：疑わしきは恋愛継続。まだ判定を急ぐ必要はありません。"
+  },
+  angry: {
+    intro:"今日のあなたは、恋にも結果を求めています。曖昧な態度には少しイライラしてしまうかもしれません。",
+    advice:"ただし恋愛は一発勝負ではありません。相手を急かさず、決めるところと待つところを見極めましょう。",
+    verdict:"恋の判定：攻める気持ちは◎。ただし、ファウルチャージにはご注意ください。"
+  },
+  prayer: {
+    intro:"今日のあなたは、恋も試合も自分ではどうにもならない境地に達しているようです。",
+    advice:"こんな日は刺激の強い相手より、隣にいて安心できる人を。無理に距離を縮めず、まず「一緒にいて楽」という感覚を大切に。",
+    verdict:"恋の判定：今日は攻めなくて大丈夫。まずは無失点で終えましょう。"
+  },
+  delusion: {
+    intro:"その予感、意外と侮れません。今日は普段なら選ばない相手や、思いがけない会話にチャンスが潜んでいそうです。",
+    advice:"予定調和を少しだけ外してみましょう。ただし、VAR級の違和感を覚えたら無理は禁物です。",
+    verdict:"恋の判定：今日は何か起きるかもしれません。主審も注目しています。"
+  }
+};
+
+const romanceTypeAdvice = {
+  "🧘 落ち着いた人":"刺激よりも安心感を選ぶあなた。恋は「一緒にいて疲れない」がかなり重要なポイントです。",
+  "💪 決断力のある人":"曖昧さが苦手なあなたには、言葉と行動が一致する相手が好相性。迷ったら、ちゃんと決めてくれる人を。",
+  "🥰 優しく寄り添ってくれる人":"あなたは「分かってくれること」に弱いタイプ。強いアプローチより、ちゃんと話を聞いてくれる人に注目です。",
+  "😎 ダメなものはダメと言える人":"筋の通った相手に惹かれるタイプ。優しさだけでなく、必要なときに毅然とできる人を大切に。",
+  "🔥 熱い人":"一緒に盛り上がれる相手との相性が抜群。ただし、二人とも熱くなりすぎると試合終了後まで延長戦です。",
+  "🫣 何を考えているかわからない人":"少し謎のある相手に惹かれるあなた。答えを急がず、分からない時間も楽しんでみて。",
+  "📺 話し合いで解決できる人":"あなたにとって恋愛の決め手は対話。意見が違ったときこそ、その人の本質が見えてきます。"
+};
+
+function buildRomanceAdvice(mood, type){
+  const m = romanceAdvice[mood] || romanceAdvice.calm;
+  const t = romanceTypeAdvice[type] || "";
+  return `<div class="advice-box">
+    <h3>💘 今日の恋のアドバイス</h3>
+    <p>${m.intro}</p>
+    <p>${t}</p>
+    <p>${m.advice}</p>
+    <div class="advice-highlight">${m.verdict}</div>
+  </div>`;
+}
+
+function showSSR(){
+  const el=document.getElementById("ssrOverlay");
+  if(el) el.classList.remove("hidden");
+}
+function closeSSR(){
+  const el=document.getElementById("ssrOverlay");
+  if(el) el.classList.add("hidden");
+}
+
+
+function getRarity(ref, matchPercent){
+  // 基本レアリティ：PR就任年をベースに判定
+  const year = Number(ref.prYear || 0);
+  let base = "N";
+  if (year && year <= 2015) base = "SR";
+  else if (year && year <= 2020) base = "R";
+
+  // 今日のマッチ度によるボーナス
+  const order = ["N","R","SR","SSR"];
+  let rank = order.indexOf(base);
+  if (matchPercent >= 95) rank = Math.min(rank + 1, 3);
+
+  // 「中村 太」はSSR確定（このアプリの特別枠）
+  if (ref.name === "中村 太") return "SSR";
+
+  return order[rank];
+}
+
+function rarityLabel(rarity){
+  return {
+    "N":"🟡 N",
+    "R":"🔵 R",
+    "SR":"🟣 SR",
+    "SSR":"🌈 SSR"
+  }[rarity] || rarity;
+}
+
+</script>
+
+<div id="ssrOverlay" class="verdy-ssr hidden">
+  <div class="ssr-rays"></div>
+  <div class="ssr-card">
+    <div class="ssr-label">✨ SSR MATCH ✨</div>
+    <div class="ssr-stars">★★★★★</div>
+    <h2>中村 太</h2>
+    <p class="ssr-copy">
+      まさかの<strong>SSR審判</strong>を引き当てました。<br>
+      今日のあなた、持ってます。<br>
+      この出会いは……大切にしてください。
+    </p>
+    <button class="ssr-close" onclick="closeSSR()">結果を見る</button>
+  </div>
+</div>
+
+</body>
+</html>
